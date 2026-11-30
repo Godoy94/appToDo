@@ -1,20 +1,101 @@
-<body>
-  <div class="container">
-    <h1>
-      Todo List
-    </h1>
+<a class="pular" href="#lista">Ir para a lista</a>
 
-    <h2>Lista de tarefas</h2>
+<main class="pagina">
+  <header class="topo">
+    <p class="data">{{ rotuloHoje() }}</p>
+    <h1>Lista de tarefas</h1>
+    <p class="resumo" aria-live="polite">{{ rotuloPendentes() }}</p>
+  </header>
 
-    <ul>
-      <li *ngFor="let item of items">
-        {{item}}
-        <button class="btn btn-danger" (click)="removerTarefa(item)">Remover</button>
+  <form class="formulario" (ngSubmit)="adicionar()">
+    <label for="nova-tarefa">Nova tarefa</label>
+    <div class="composer">
+      <input
+        id="nova-tarefa"
+        name="novaTarefa"
+        type="text"
+        [(ngModel)]="rascunho"
+        maxlength="160"
+        placeholder="Ex.: revisar o README"
+        autocomplete="off"
+        enterkeyhint="done">
+      <button type="submit" [disabled]="rascunho.trim().length === 0">Adicionar</button>
+    </div>
+  </form>
+
+  <section class="painel" id="lista" aria-labelledby="titulo-lista">
+    <div class="barra">
+      <h2 id="titulo-lista">Suas tarefas</h2>
+      <button
+        type="button"
+        class="btn btn-quiet"
+        *ngIf="concluidas() > 0"
+        (click)="limparConcluidas()">
+        Limpar concluídas
+      </button>
+    </div>
+
+    <div class="filtros" role="group" aria-label="Filtrar tarefas">
+      <button type="button" [attr.aria-pressed]="filtro === 'todas'" (click)="definirFiltro('todas')">Todas</button>
+      <button type="button" [attr.aria-pressed]="filtro === 'pendentes'" (click)="definirFiltro('pendentes')">Pendentes</button>
+      <button type="button" [attr.aria-pressed]="filtro === 'concluidas'" (click)="definirFiltro('concluidas')">Concluídas</button>
+    </div>
+
+    <ul class="lista" *ngIf="itens.length; else vazio">
+      <li class="item" *ngFor="let tarefa of itens; trackBy: trackById" [class.concluida]="tarefa.concluida">
+        <input
+          class="check"
+          type="checkbox"
+          [id]="'tarefa-' + tarefa.id"
+          [checked]="tarefa.concluida"
+          (change)="alternar(tarefa)"
+          [attr.aria-label]="editandoId === tarefa.id ? 'Concluída: ' + tarefa.texto : null">
+
+        <div class="corpo" *ngIf="editandoId !== tarefa.id; else editor">
+          <label class="texto" [for]="'tarefa-' + tarefa.id">{{ tarefa.texto }}</label>
+        </div>
+
+        <ng-template #editor>
+          <div class="editor">
+            <label class="sr-only" [attr.for]="'editar-' + tarefa.id">Editar tarefa</label>
+            <input
+              #campoEdicao
+              [id]="'editar-' + tarefa.id"
+              type="text"
+              [name]="'edicao-' + tarefa.id"
+              [ngModel]="textoEdicao"
+              (ngModelChange)="textoEdicao = $event"
+              maxlength="160"
+              [attr.aria-invalid]="erroEdicao ? true : null"
+              [attr.aria-describedby]="erroEdicao ? 'erro-edicao' : null"
+              (keydown.enter)="salvarEdicao()"
+              (keydown.escape)="cancelarEdicao()">
+            <p class="erro" id="erro-edicao" *ngIf="erroEdicao" role="alert">{{ erroEdicao }}</p>
+          </div>
+        </ng-template>
+
+        <div class="acoes">
+          <ng-container *ngIf="editandoId !== tarefa.id; else acoesEdicao">
+            <button type="button" class="btn btn-quiet" (click)="iniciarEdicao(tarefa)">
+              Editar <span class="sr-only">{{ tarefa.texto }}</span>
+            </button>
+            <button type="button" class="btn btn-danger remover" (click)="remover(tarefa)">
+              Remover <span class="sr-only">{{ tarefa.texto }}</span>
+            </button>
+          </ng-container>
+          <ng-template #acoesEdicao>
+            <button type="button" class="btn btn-primary" (click)="salvarEdicao()">Salvar</button>
+            <button type="button" class="btn btn-quiet" (click)="cancelarEdicao()">Cancelar</button>
+          </ng-template>
+        </div>
       </li>
     </ul>
 
-    {{tarefa}}
-    <input class="form-control" type="text" [(ngModel)]="tarefa" >
-    <button (click)="addTarefa()" class="btn btn-primary">Add tarefas</button>
-  </div>
-</body>
+    <ng-template #vazio>
+      <p class="vazio">{{ mensagemVazia() }}</p>
+    </ng-template>
+  </section>
+
+  <p class="nota">As tarefas ficam salvas neste navegador.</p>
+  <p class="sr-only" aria-live="polite">{{ anuncio }}</p>
+</main>
